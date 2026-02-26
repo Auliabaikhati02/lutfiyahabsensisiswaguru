@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAttend - Sistem Absensi Digital</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.0/lucide.min.js"></script>
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --primary: #2d3436;
+            --secondary: #636e72;
+            --accent: #0984e3;
+            --white: #ffffff;
+            --glass: rgba(255, 255, 255, 0.8);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Container & Auth Section */
+        .app-container {
+            width: 90%;
+            max-width: 1000px;
+            background: var(--white);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: none;
+            min-height: 600px;
+        }
+
+        .login-card {
+            background: var(--white);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            text-align: center;
+            width: 350px;
+        }
+
+        /* UI Elements */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+            margin: 5px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; width: 100%; }
+        .btn-primary:hover { background: var(--secondary); transform: translateY(-2px); }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        /* Dashboard Guru & Siswa */
+        .navbar {
+            background: var(--primary);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .content { padding: 30px; }
+
+        .grid-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border-bottom: 4px solid var(--accent);
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .hadir { background: #d1fae5; color: #065f46; }
+        .izin { background: #fef3c7; color: #92400e; }
+        .alpa { background: #fee2e2; color: #991b1b; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { text-align: left; padding: 15px; border-bottom: 2px solid #eee; color: var(--secondary); }
+        td { padding: 15px; border-bottom: 1px solid #eee; }
+
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="login-card">
+        <h2 style="color: var(--primary)">Welcome Back!</h2>
+        <p style="color: var(--secondary); margin-bottom: 30px;">Sistem Absensi Terpadu</p>
+        <input type="text" id="username" placeholder="Username (guru / siswa)">
+        <input type="password" id="password" placeholder="Password">
+        <button class="btn btn-primary" onclick="handleLogin()">Sign In</button>
+        <p style="font-size: 0.8rem; color: #999; margin-top: 15px;">Hint: Gunakan 'guru' atau 'siswa'</p>
+    </div>
+
+    <div id="main-app" class="app-container">
+        <nav class="navbar">
+            <div id="user-info"><b>SmartAttend</b> | User</div>
+            <button onclick="logout()" style="background:none; border:1px solid white; color:white; border-radius:8px; cursor:pointer; padding:5px 15px;">Logout</button>
+        </nav>
+
+        <div class="content">
+            <div id="guru-view" style="display: none;">
+                <div class="grid-stats">
+                    <div class="stat-card"><h3>24</h3><p>Total Siswa</p></div>
+                    <div class="stat-card"><h3>20</h3><p>Hadir</p></div>
+                    <div class="stat-card"><h3>2</h3><p>Izin</p></div>
+                    <div class="stat-card"><h3>2</h3><p>Alpa</p></div>
+                </div>
+
+                <div style="background: #f9f9f9; padding: 20px; border-radius: 15px; margin-bottom: 30px;">
+                    <h4>Input Absensi Baru</h4>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="namaSiswa" placeholder="Nama Siswa">
+                        <select id="statusSiswa">
+                            <option value="Hadir">Hadir</option>
+                            <option value="Izin">Izin</option>
+                            <option value="Sakit">Sakit</option>
+                            <option value="Alpa">Alpa</option>
+                        </select>
+                        <button class="btn btn-primary" style="width: 200px;" onclick="addAbsensi()">Catat Absen</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="siswa-view" style="display: none;">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h2 id="siswa-welcome">Halo, Siswa!</h2>
+                    <p>Berikut adalah ringkasan kehadiran Anda bulan ini.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Riwayat Kehadiran</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Nama</th>
+                            <th>Status</th>
+                            <th>Waktu Scan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="absensi-table">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Dummy
+        let dbAbsensi = [
+            { tanggal: '2023-10-20', nama: 'Budi Santoso', status: 'Hadir', waktu: '07:00' },
+            { tanggal: '2023-10-20', nama: 'Siti Aminah', status: 'Izin', waktu: '07:15' }
+        ];
+
+        let currentUser = null;
+
+        function handleLogin() {
+            const user = document.getElementById('username').value.toLowerCase();
+            const loginPage = document.getElementById('login-page');
+            const mainApp = document.getElementById('main-app');
+
+            if (user === 'guru' || user === 'siswa') {
+                currentUser = user;
+                loginPage.style.display = 'none';
+                mainApp.style.display = 'block';
+                document.getElementById('user-info').innerHTML = `<b>SmartAttend</b> | Mode ${user.toUpperCase()}`;
+                
+                if (user === 'guru') {
+                    document.getElementById('guru-view').style.display = 'block';
+                    document.getElementById('siswa-view').style.display = 'none';
+                } else {
+                    document.getElementById('guru-view').style.display = 'none';
+                    document.getElementById('siswa-view').style.display = 'block';
+                }
+                renderTable();
+            } else {
+                alert("Gunakan username 'guru' atau 'siswa'");
+            }
+        }
+
+        function addAbsensi() {
+            const nama = document.getElementById('namaSiswa').value;
+            const status = document.getElementById('statusSiswa').value;
+            const now = new Date();
+            const tanggal = now.toISOString().split('T')[0];
+            const waktu = now.getHours() + ":" + now.getMinutes();
+
+            if(!nama) return alert("Masukkan nama siswa!");
+
+            dbAbsensi.unshift({ tanggal, nama, status, waktu });
+            renderTable();
+            document.getElementById('namaSiswa').value = "";
+        }
+
+        function renderTable() {
+            const table = document.getElementById('absensi-table');
+            table.innerHTML = "";
+
+            dbAbsensi.forEach(item => {
+                const badgeClass = item.status.toLowerCase() === 'hadir' ? 'hadir' : (item.status.toLowerCase() === 'izin' ? 'izin' : 'alpa');
+                
+                // Jika login sebagai siswa, hanya tampilkan data 'Siswa' (simulasi filter)
+                if(currentUser === 'siswa' && item.nama.toLowerCase() !== 'siswa') {
+                    // Dalam aplikasi asli, ini akan memfilter berdasarkan ID siswa
+                }
+
+                table.innerHTML += `
+                    <tr>
+                        <td>${item.tanggal}</td>
+                        <td>${item.nama}</td>
+                        <td><span class="badge ${badgeClass}">${item.status}</span></td>
+                        <td>${item.waktu}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function logout() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
